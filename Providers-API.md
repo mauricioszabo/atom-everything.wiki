@@ -1,6 +1,6 @@
 # Providers API
 
-Let's show how to implement a simple provider. For this code, we'll see how to add a simple provider that just replays what you searched with a prefix and two suffixes. Let's say you type `Foo` in the search box - it will show two results: **<random_number> Foo 1** and **<same_random_number> Foo 2**.
+Let's show how to implement a simple provider. For this code, we'll see how to add a simple provider that just replays what you searched with a prefix and two suffixes. Let's say you type `Foo` in the search box - it will show two results: **random_number Foo 1** and **same_random_number Foo 2**.
 
 First of all, you need to pick an entry point of your provider API. For this code, we'll see the `package.json` in our provider (let's name it **echo**):
 
@@ -71,5 +71,56 @@ module.exports =
         { displayName: "#{prefix} 1", function: -> console.log("Option 1 selected") },
         { displayName: "#{prefix} 2", function: -> console.log("Option 2 selected") }
       ])
+```
 
+Notice that we didn't need `onStart` and `onStop`, so we just ignored them. Now, we could add more keys to the item's object: `additionalInfo`, `queryString`, and `commands`. Let's show each one:
+
+### additionalInfo
+
+This is just an additional message that will appear on bottom of the query. We can use CSS, HTML, or anything to style it as we want, but if we don't, it will simply appear as a text on the bottom of each item, in italics and slightly lighter than the `displayName`. It bears no specific behaviour, just to show more info about that specific item.
+
+### queryString
+
+This is metadata. It will **not show anywhere** in Everything. But, it'll help the finder to filter the element. For instance, let's suppose we're querying a database with a *name*, *surname*, and *age*. Now, let's suppose we want to query by the following string: "Smith, Adam - 31". We can, of couse, query by any variation with less chars, like "SmiAdam31". We can even query by "AdamSmith", and we want it to try to match what we want. `queryString` allows us to do this - we construct a string that can be queried by `fuzzaldrin` in any place we want. Let's use the above example: imagine we have a function `queryDatabase` that returns all records from the DB. We can construct the item in the following manner:
+
+```coffee
+function: (query) -> new Promise (resolve) ->
+  items = queryDatabase()
+  resolve items.map (row) ->
+    displayName: "#{row.surname}, #{row.name} - #{row.age}"
+    function: -> #anything we want here...
+    queryString: "#{row.name} #{row.surname}, #{row.name} - #{row.age}"
+```
+
+This will construct a query string in the following form: `Adam Smith, Adam - 31`. We can then query it by *first_name last_name* or *last_name first_name*, or anything that matches the query string.
+
+### commands
+
+This is slighty tricky: in Everything, we can add multiple commands. If we press enter, it'll run the default `function` entry, but if we press tab, it'll search into `commands` entry and lists all keys as possible actions. When we choose one of these actions, it'll run its value as a function. So, let's suppose our provider can do two things: one of then will log on the console the option we chose, and in the other, will copy to clipboard. So, the complete code for our provider would be:
+
+```coffee
+module.exports =
+  provide: ->
+    name: 'echo'
+    shouldRun: (query) -> query != ""
+    function: (query) -> new Promise (resolve) ->
+      random = Math.random()
+      prefix = "#{random} #{query} "
+      defaultFn = (number) -> console.log("Option #{number} selected")
+      otherFn = (number) -> atom.clipboard.write("Option #{number}")
+      resolve([
+        { 
+          displayName: "#{prefix} 1"
+          function: -> defaultFn(1) 
+          commands:
+            "Log into console": defaultFn(1)
+            "Copy to clipboard: otherFn(1)
+        }, { 
+          displayName: "#{prefix} 2"
+          function: -> defaultFn(2) 
+          commands:
+            "Log into console": defaultFn(2)
+            "Copy to clipboard: otherFn(2)
+        }
+      ])
 ```
