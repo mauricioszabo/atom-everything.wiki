@@ -51,9 +51,9 @@ Should run defines if this provider should run. It is a function that receives a
 
 For this example, we'll say that the provider should run only if the query is not blank. The code will be: `shouldRun: (query) -> query != ''`
 
-## function
+## onQuery
 
-So far, we only informed the name and when it should run. The `function` is used to, essentialy, query the provider and send the results to the view. It receives a query (obviously) so we can query what we want. We *can*, at least in theory, ignore the `query` parameter and just return all entries, that Everything will filter to us with the `fuzzaldrin` package. The reason for **not** doing this is that we can pass too much itens to Everything, and it'll slow down the plugin (and all Atom). So, we should at least try to pre-filter the results. 
+So far, we only informed the name and when it should run. The `onQuery` is used to, essentialy, query the provider and send the results to the view. It receives a query (obviously) so we can query what we want. We *can*, at least in theory, ignore the `query` parameter and just return all entries, that Everything will filter to us with the `fuzzaldrin` package. The reason for **not** doing this is that we can pass too much itens to Everything, and it'll slow down the plugin (and all Atom). So, we should at least try to pre-filter the results. 
 
 The function **must** return a `Promise` instance (or a `Stream`, in the future. So far, it is not working with the Stream yet). The promise must resolve to an array of objects, each containing at least the following keys: `function` and `displayName`. `displayName` will be the string that will be displayed at the list of itens in Everything, and `function` will be the function to run when that item is selected.
 
@@ -64,12 +64,12 @@ module.exports =
   provide: ->
     name: 'echo'
     shouldRun: (query) -> query != ""
-    function: (query) -> new Promise (resolve) ->
+    onQuery: (query) -> new Promise (resolve) ->
       random = Math.random()
       prefix = "#{random} #{query} "
       resolve([
-        { displayName: "#{prefix} 1", function: -> console.log("Option 1 selected") },
-        { displayName: "#{prefix} 2", function: -> console.log("Option 2 selected") }
+        { displayName: "#{prefix} 1", queryString: "#{prefix} 1", function: -> console.log("Option 1 selected") },
+        { displayName: "#{prefix} 2", queryString: "#{prefix} 2", function: -> console.log("Option 2 selected") }
       ])
 ```
 
@@ -93,6 +93,8 @@ function: (query) -> new Promise (resolve) ->
 ```
 
 This will construct a query string in the following form: `Adam Smith, Adam - 31`. We can then query it by *first_name last_name* or *last_name first_name*, or anything that matches the query string.
+
+This attribute is **mandatory**, because it's what will be used to search (and highlight things) on the view.
 
 ### commands
 
