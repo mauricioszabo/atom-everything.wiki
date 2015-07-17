@@ -28,7 +28,7 @@ module.exports =
     onStart: (finder) ->
     onStop: (finder) ->
     shouldRun: (query) ->
-    function: (query) -> new Promise (resolve) ->
+    onQuery: (query) -> new Promise (resolve) ->
 ```
 
 This is the skeleton for the Everything API: we'll see in details how to implement each of these functions. For now, `name` is the only thing implemented - it is a simple name (no spaces, no special chars, etc) that identifies this provider. Mostly is used by Everything to show which provider is still pending - Everything can happily wait till the provider is ready to serve results. Now, let's start with `onStart`:
@@ -47,7 +47,7 @@ This code runs **before** anything. When the Everything view opens on the screen
 
 ## shouldRun
 
-Should run defines if this provider should run. It is a function that receives a query, and then returns `true`, if should (in this case, Everything will call the `function` to this provider, and add an element to show that it is waiting for an answer to the provider) or `false` if not (in this case, this provider is ignored - we'll not show the provider's name on the pending status, nor call the function, and you does not need to worry if the function will be called).
+Should run defines if this provider should run. It is a function that receives a query, and then returns `true`, if should (in this case, Everything will call the `onQuery` to this provider, and add an element to show that it is waiting for an answer to the provider) or `false` if not (in this case, this provider is ignored - we'll not show the provider's name on the pending status, nor call the function, and you does not need to worry if the function will be called).
 
 For this example, we'll say that the provider should run only if the query is not blank. The code will be: `shouldRun: (query) -> query != ''`
 
@@ -55,7 +55,7 @@ For this example, we'll say that the provider should run only if the query is no
 
 So far, we only informed the name and when it should run. The `onQuery` is used to, essentialy, query the provider and send the results to the view. It receives a query (obviously) so we can query what we want. We *can*, at least in theory, ignore the `query` parameter and just return all entries, that Everything will filter to us with the `fuzzaldrin` package. The reason for **not** doing this is that we can pass too much itens to Everything, and it'll slow down the plugin (and all Atom). So, we should at least try to pre-filter the results. 
 
-The function **must** return a `Promise` instance (or a `Stream`, in the future. So far, it is not working with the Stream yet). The promise must resolve to an array of objects, each containing at least the following keys: `function` and `displayName`. `displayName` will be the string that will be displayed at the list of itens in Everything, and `function` will be the function to run when that item is selected.
+The onQuery **must** return a `Promise` instance (or a `Stream`, in the future. So far, it is not working with the Stream yet). The promise must resolve to an array of objects, each containing at least the following keys: `function`, `queryString` and `displayName`. `displayName` will be the string that will be displayed at the list of itens in Everything, and `onQuery` will be the function to run when that item is selected. `queryString` is the string that will be matched.
 
 In our case, we can (with only these elements) construct our provider:
 
@@ -73,7 +73,7 @@ module.exports =
       ])
 ```
 
-Notice that we didn't need `onStart` and `onStop`, so we just ignored them. Now, we could add more keys to the item's object: `additionalInfo`, `queryString`, and `commands`. Let's show each one:
+Notice that we didn't need `onStart` and `onStop`, so we just ignored them. Now, we could add more keys to the item's object: `additionalInfo`, `queryString`, `commands` and `score`. Let's show each one:
 
 ### additionalInfo
 
@@ -126,3 +126,7 @@ module.exports =
         }
       ])
 ```
+
+### score
+
+We can pre-score the results in the query. The idea is quite simple: in Everything, when we give it a list of items, it'll run `fuzzaldrin.score` in the query. In general, this will give us a score from 0 to 2 (probably). `0` will not show on the view - it means that it did not match anything. Other number will be used to sort which elements come first. The catch here is that an empty string **does not** match anything, so for instance, in the Everything package the *commands* provider [provides a default score for empty](https://github.com/mauricioszabo/atom-everything/blob/master/lib/commands-provider.coffee#L39) strings.
