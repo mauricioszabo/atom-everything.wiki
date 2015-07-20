@@ -16,6 +16,10 @@ provide:
   onQuery: (query) -> 
     stream = new Stream()
     # ... add items into stream
+    stream.push( ... )
+    stream.push( ... )
+    # when there are no more items, close this stream
+    stream.close()
     # We need to return this stream so Everything knows
     # it will use it to listen for items
     stream
