@@ -1,4 +1,4 @@
-# Provider's APIs
+# Streams and Promises APIs
 
 In Everything, every provider can return asynchronous items. For instance, if you want to a bunch of files in the path, you can use node.js `fs` library, and when the read has ended, you parse every file and send it back to Everything. You can use two APIs to send these informations back to Everything: one is the Promise API, that uses Javascript's promises. This one is *very* straighforward - you just `resolve` the promise with the list of items you want to send back to Everything. The other is the Streams API.
 
