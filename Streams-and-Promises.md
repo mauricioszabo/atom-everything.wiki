@@ -2,6 +2,12 @@
 
 In Everything, every provider can return asynchronous items. For instance, if you want to a bunch of files in the path, you can use node.js `fs` library, and when the read has ended, you parse every file and send it back to Everything. You can use two APIs to send these informations back to Everything: one is the Promise API, that uses Javascript's promises. This one is *very* straighforward - you just `resolve` the promise with the list of items you want to send back to Everything. The other is the Streams API.
 
+## Promises API
+
+A Promise is just the default Javascript promise. In every provider, you just need to return, on `onQuery` function, a promise or a stream. In the *Promise* approach, you *resolve* the promise with the list if items.
+
+For instance, this is a "hello, world!" 
+
 ## Streams API
 
 First of all, let's review what is a Stream: a Stream is a kind of list that, when you add items, the listeners of this stream are notified. Simply as that - but in Everything, for streams to work, we need to know when the stream has no more items - we call it a *closed* stream.
